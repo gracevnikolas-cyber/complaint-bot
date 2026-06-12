@@ -1,0 +1,86 @@
+from telegram import Update
+from telegram.ext import (
+    Application,
+    CommandHandler,
+    MessageHandler,
+    ContextTypes,
+    filters,
+)
+
+TOKEN = "from telegram import Update
+from telegram.ext import (
+    Application,
+    CommandHandler,
+    MessageHandler,
+    ContextTypes,
+    filters,
+)
+
+TOKEN = "8995467512:AAEaXDiowXf76owQ-Lw3uAvHp7hhbYQ-_7M"
+ADMIN_GROUP_ID = -1003995942898
+
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "Здравствуйте! Отправьте сюда жалобу. "
+        "К жалобе желательно приложить скриншоты. "
+        "Все обращения отправляются анонимно."
+    )
+
+
+async def handle_private_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    message = update.message
+
+    try:
+        # Если отправлено фото
+        if message.photo:
+            photo = message.photo[-1].file_id
+            caption = message.caption or ""
+
+            await context.bot.send_photo(
+                chat_id=ADMIN_GROUP_ID,
+                photo=photo,
+                caption=f"📩 АНОНИМНАЯ ЖАЛОБА\n\n{caption}"
+            )
+
+        # Если отправлен текст
+        elif message.text:
+            await context.bot.send_message(
+                chat_id=ADMIN_GROUP_ID,
+                text=f"📩 АНОНИМНАЯ ЖАЛОБА\n\n{message.text}"
+            )
+
+        else:
+            await update.message.reply_text(
+                "Пожалуйста, отправьте текст жалобы или фотографию со скриншотом."
+            )
+            return
+
+        await update.message.reply_text(
+            "✅ Жалоба отправлена анонимно."
+        )
+
+    except Exception as e:
+        print("ERROR:", repr(e))
+        await update.message.reply_text(
+            "❌ Произошла ошибка при отправке жалобы."
+        )
+
+
+app = Application.builder().token(TOKEN).build()
+
+# Команда /start только в личных сообщениях
+app.add_handler(
+    CommandHandler("start", start, filters=filters.ChatType.PRIVATE)
+)
+
+# Обрабатываем ТОЛЬКО личные сообщения
+app.add_handler(
+    MessageHandler(
+        filters.ChatType.PRIVATE & ~filters.COMMAND,
+        handle_private_message
+    )
+)
+
+print("Бот запущен...")
+app.run_polling()
